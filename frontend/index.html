@@ -1,0 +1,2838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merchant Onboarding Risk Verification</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a365d;
+            --primary-light: #2c5282;
+            --primary-dark: #0f2744;
+            --accent: #4299e1;
+            --accent-light: #63b3ed;
+            --success: #38a169;
+            --warning: #d69e2e;
+            --danger: #e53e3e;
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #1a202c;
+            --text-muted: #718096;
+            --border: #e2e8f0;
+            --shadow: 0 10px 40px -10px rgba(26, 54, 93, 0.15);
+            --shadow-hover: 0 20px 60px -15px rgba(26, 54, 93, 0.25);
+            --radius: 16px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+            color: white;
+            padding: 40px 0 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1.15rem;
+            opacity: 0.85;
+            max-width: 600px;
+            font-weight: 400;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 32px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .status-pill.online {
+            background: rgba(56, 161, 105, 0.25);
+            border-color: rgba(56, 161, 105, 0.4);
+        }
+
+        .status-pill.offline {
+            background: rgba(229, 62, 62, 0.25);
+            border-color: rgba(229, 62, 62, 0.4);
+        }
+
+        .status-pill.processing {
+            background: rgba(214, 158, 46, 0.25);
+            border-color: rgba(214, 158, 46, 0.4);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .status-dot.offline { background: var(--danger); }
+        .status-dot.processing { background: var(--warning); animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 1200px;
+            margin: -40px auto 60px;
+            padding: 0 24px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card:hover::before { opacity: 1; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .card-icon.pan { background: linear-gradient(135deg, #ebf8ff, #bee3f8); }
+        .card-icon.aadhaar { background: linear-gradient(135deg, #e6fffa, #b2f5ea); }
+        .card-icon.gst { background: linear-gradient(135deg, #faf5ff, #e9d8fd); }
+        .card-icon.video { background: linear-gradient(135deg, #fff5f5, #fed7d7); }
+        .card-icon.research { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+        .card-icon.transaction { background: linear-gradient(135deg, #e0e7ff, #c7d2fe); }
+        .card-icon.merchant-info { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+
+        /* Research Input */
+        .research-input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .research-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: var(--bg);
+        }
+
+        .research-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.15);
+            background: white;
+        }
+
+        .research-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #d69e2e, #b7791f);
+            color: white;
+            box-shadow: 0 4px 15px -3px rgba(214, 158, 46, 0.4);
+        }
+
+        .btn-accent:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px -5px rgba(214, 158, 46, 0.5);
+        }
+
+        .research-results {
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+
+        .research-results.show { display: block; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .info-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+
+        .info-chip-icon {
+            font-size: 1.2rem;
+        }
+
+        .info-chip-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .info-chip-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .info-chip-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .social-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .social-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px -2px rgba(0,0,0,0.08);
+        }
+
+        .social-icon {
+            font-size: 1.3rem;
+        }
+
+        .social-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .social-platform {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .social-followers {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .verified-badge {
+            font-size: 0.65rem;
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+
+        .review-card {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .review-source {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+
+        .review-rating {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: var(--warning);
+        }
+
+        .review-summary {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .review-count {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .news-card {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .news-card:last-child { border-bottom: none; }
+
+        .news-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .news-content h5 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 2px;
+        }
+
+        .news-content p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .risk-flag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: linear-gradient(135deg, #fed7d7, #feb2b2);
+            border-radius: var(--radius-sm);
+            color: #742a2a;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .web-presence-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .web-presence-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .web-presence-fill.high { background: linear-gradient(90deg, var(--success), #48bb78); }
+        .web-presence-fill.medium { background: linear-gradient(90deg, var(--warning), #ecc94b); }
+        .web-presence-fill.low { background: linear-gradient(90deg, var(--danger), #fc8181); }
+
+        .card-title h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 2px;
+        }
+
+        .card-title p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius-sm);
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg);
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, #ebf8ff, #f7fafc);
+            transform: scale(1.01);
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--accent);
+            background: #bee3f8;
+            border-style: solid;
+            transform: scale(1.02);
+        }
+
+        .upload-zone .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone:hover .upload-icon { opacity: 1; transform: scale(1.1); }
+
+        .upload-zone p { color: var(--text-muted); font-weight: 500; margin-bottom: 4px; }
+        .upload-zone .file-types { font-size: 0.75rem; color: #a0aec0; font-weight: 400; }
+
+        input[type="file"] { display: none; }
+        /* Transaction analysis specific */
+        .transaction-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .txn-metric {
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+        .txn-metric-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .txn-metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        .txn-flag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: linear-gradient(135deg, #fed7d7, #feb2b2);
+            border-radius: var(--radius-sm);
+            color: #742a2a;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .txn-flag.safe {
+            background: linear-gradient(135deg, #c6f6d5, #9ae6b4);
+            color: #22543d;
+        }
+        .txn-flag.warn {
+            background: linear-gradient(135deg, #fefcbf, #faf089);
+            color: #744210;
+        }
+        .pattern-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin: 4px;
+        }
+        .pattern-badge.safe { background: #c6f6d5; color: #22543d; }
+        .pattern-badge.warn { background: #fefcbf; color: #744210; }
+        .pattern-badge.danger { background: #fed7d7; color: #742a2a; }
+
+
+        /* File Preview */
+        .file-preview {
+            display: none;
+            margin-bottom: 16px;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .file-preview.show { display: block; animation: slideIn 0.3s ease; }
+
+        .file-preview img, .file-preview video {
+            width: 100%;
+            max-height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .file-info-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #f7fafc;
+            border-top: 1px solid var(--border);
+        }
+
+        .file-info-bar .filename {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .file-info-bar .filesize {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .remove-file {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .remove-file:hover { background: rgba(229, 62, 62, 0.1); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            display: none;
+            margin-bottom: 16px;
+        }
+
+        .progress-container.show { display: block; }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Button */
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.5s ease;
+        }
+
+        .btn:hover::before { transform: translateX(100%); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 4px 15px -3px rgba(26, 54, 93, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px -5px rgba(26, 54, 93, 0.5);
+        }
+
+        .btn-primary:disabled {
+            background: linear-gradient(135deg, #cbd5e0, #a0aec0);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #2f855a);
+            color: white;
+            box-shadow: 0 4px 15px -3px rgba(56, 161, 105, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px -5px rgba(56, 161, 105, 0.5);
+        }
+
+        /* Loading */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loading-overlay.show {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .spinner-container {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin-bottom: 24px;
+        }
+
+        .spinner-ring {
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: var(--accent);
+            animation: spin 1s linear infinite;
+        }
+
+        .spinner-ring:nth-child(2) {
+            width: 60%; height: 60%;
+            top: 20%; left: 20%;
+            border-top-color: var(--primary);
+            animation-direction: reverse;
+            animation-duration: 1.5s;
+        }
+
+        .spinner-ring:nth-child(3) {
+            width: 30%; height: 30%;
+            top: 35%; left: 35%;
+            border-top-color: var(--success);
+            animation-duration: 0.8s;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            text-align: center;
+        }
+
+        .loading-text h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .loading-text p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .loading-timer {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-top: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .analysis-steps {
+            display: flex;
+            gap: 32px;
+            margin-top: 24px;
+            justify-content: center;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.4;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            opacity: 1;
+        }
+
+        .step.active .step-icon {
+            background: var(--accent);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .step-icon {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            background: var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .step-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Results */
+        .results-section {
+            display: none;
+            margin-top: 40px;
+            animation: slideUp 0.5s ease;
+        }
+
+        .results-section.show { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .results-header h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .risk-badge {
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px -2px rgba(0,0,0,0.15);
+        }
+
+        .risk-badge.pass { background: linear-gradient(135deg, #c6f6d5, #9ae6b4); color: #22543d; }
+        .risk-badge.review { background: linear-gradient(135deg, #fefcbf, #faf089); color: #744210; }
+        .risk-badge.fail { background: linear-gradient(135deg, #fed7d7, #feb2b2); color: #742a2a; }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .results-grid { grid-template-columns: 1fr; }
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .score-section {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .score-circle {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: white;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px -4px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .score-circle::after {
+            content: '/100';
+            font-size: 0.65rem;
+            font-weight: 500;
+            opacity: 0.8;
+            margin-top: -2px;
+        }
+
+        .score-circle .score-value {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        .score-circle.low { background: linear-gradient(135deg, #38a169, #2f855a); }
+        .score-circle.medium { background: linear-gradient(135deg, #d69e2e, #b7791f); }
+        .score-circle.high { background: linear-gradient(135deg, #e53e3e, #c53030); }
+
+        .score-info h4 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .score-info p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .details-section h4 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-row:last-child { border-bottom: none; }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-value.good { color: var(--success); }
+        .detail-value.bad { color: var(--danger); }
+        .detail-value.warn { color: var(--warning); }
+
+        /* Alert */
+        .alert {
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 24px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert.show { display: flex; }
+
+        .alert-error {
+            background: linear-gradient(135deg, #fed7d7, #feb2b2);
+            color: #742a2a;
+            border-left: 4px solid var(--danger);
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #c6f6d5, #9ae6b4);
+            color: #22543d;
+            border-left: 4px solid var(--success);
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, #fefcbf, #faf089);
+            color: #744210;
+            border-left: 4px solid var(--warning);
+        }
+
+        /* Recent Uploads History */
+        .history-section {
+            margin-top: 40px;
+        }
+
+        .history-section h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .history-card:hover {
+            transform: translateX(4px);
+            border-color: var(--accent);
+        }
+
+        .history-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .history-icon {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .history-meta h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 2px;
+        }
+
+        .history-meta p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .history-status {
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .history-status.pass { background: #c6f6d5; color: #22543d; }
+        .history-status.review { background: #fefcbf; color: #744210; }
+        .history-status.fail { background: #fed7d7; color: #742a2a; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 24px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+            margin-top: 60px;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* Checklist Styles for Merchant ID Analysis */
+        .checklist-summary {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .checklist-count {
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .checklist-count.pass { background: #c6f6d5; color: #22543d; }
+        .checklist-count.fail { background: #fed7d7; color: #742a2a; }
+        .checklist-count.review { background: #fefcbf; color: #744210; }
+        .checklist-count.na { background: #e2e8f0; color: #4a5568; }
+
+        .merchant-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 20px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .merchant-id {
+            font-size: 0.85rem;
+            font-weight: 600;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .merchant-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .checklist-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checklist-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px 20px;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .checklist-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .checklist-item.status-pass { border-left: 4px solid var(--success); }
+        .checklist-item.status-fail { border-left: 4px solid var(--danger); }
+        .checklist-item.status-review { border-left: 4px solid var(--warning); }
+        .checklist-item.status-na { border-left: 4px solid #cbd5e0; opacity: 0.7; }
+
+        .checklist-item-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .checklist-number {
+            background: var(--primary);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .checklist-status-icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .checklist-label {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text);
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .checklist-status-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+
+        .checklist-status-badge.status-pass { background: #c6f6d5; color: #22543d; }
+        .checklist-status-badge.status-fail { background: #fed7d7; color: #742a2a; }
+        .checklist-status-badge.status-review { background: #fefcbf; color: #744210; }
+        .checklist-status-badge.status-na { background: #e2e8f0; color: #4a5568; }
+
+        .checklist-value {
+            font-size: 0.9rem;
+            color: var(--text);
+            font-weight: 500;
+            margin-left: 38px;
+            padding: 6px 12px;
+            background: #f7fafc;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .checklist-risk-note {
+            font-size: 0.8rem;
+            color: var(--danger);
+            margin-left: 38px;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8rem; }
+            .header { padding: 30px 0 60px; }
+            .main { margin-top: -30px; }
+            .cards-grid { grid-template-columns: 1fr; }
+            .analysis-steps { gap: 16px; }
+            .step-label { font-size: 0.65rem; }
+            .results-grid { grid-template-columns: 1fr; }
+            .checklist-item-header { gap: 6px; }
+            .checklist-label { min-width: 140px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="header-badge">
+                <span class="status-dot online"></span>
+                AI-Powered Risk Verification
+            </div>
+            <h1>Merchant Onboarding Risk Verification</h1>
+            <p>AI/ML-powered document forgery & deepfake detection for Indian fintech merchant onboarding</p>
+            <div class="status-bar">
+                <div class="status-pill offline" id="apiStatus">
+                    <span class="status-dot offline" id="apiDot"></span>
+                    <span>API</span>
+                </div>
+                <div class="status-pill offline" id="dbStatus">
+                    <span class="status-dot offline" id="dbDot"></span>
+                    <span>Database</span>
+                </div>
+                <div class="status-pill offline" id="redisStatus">
+                    <span class="status-dot offline" id="redisDot"></span>
+                    <span>Redis</span>
+                </div>
+                <div class="status-pill offline" id="celeryStatus">
+                    <span class="status-dot offline" id="celeryDot"></span>
+                    <span>Worker</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="alert" id="alertBox"></div>
+
+        <div class="cards-grid">
+            <!-- PAN Card Upload -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon pan">🆔</div>
+                    <div class="card-title">
+                        <h3>PAN Card Verification</h3>
+                        <p>Upload PAN card for format, OCR & forgery analysis</p>
+                    </div>
+                </div>
+                <div class="upload-zone" id="panDropZone" onclick="document.getElementById('panInput').click()">
+                    <div class="upload-icon">📁</div>
+                    <p>Click or drag PAN card image</p>
+                    <p class="file-types">JPG, PNG, WEBP, TIFF, PDF</p>
+                </div>
+                <input type="file" id="panInput" accept="image/jpeg,image/png,image/webp,image/tiff,application/pdf" onchange="handleFileSelect(this, 'pan')">
+
+                <div class="file-preview" id="panPreview">
+                    <img id="panPreviewImg" src="" alt="PAN Preview">
+                    <div class="file-info-bar">
+                        <span class="filename" id="panFileName">📄 filename.jpg</span>
+                        <span class="filesize" id="panFileSize">0 KB</span>
+                        <button class="remove-file" onclick="removeFile('pan')">✕</button>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="panProgress">
+                    <div class="progress-label">
+                        <span>Upload Progress</span>
+                        <span id="panProgressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="panProgressFill"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="panUploadBtn" onclick="uploadDocument('pan')" disabled>
+                    <span>🔍</span> Upload & Verify PAN
+                </button>
+            </div>
+
+            <!-- Aadhaar Card Upload -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon aadhaar">🟦</div>
+                    <div class="card-title">
+                        <h3>Aadhaar Card Verification</h3>
+                        <p>Validate format, checksum, QR & metadata</p>
+                    </div>
+                </div>
+                <div class="upload-zone" id="aadhaarDropZone" onclick="document.getElementById('aadhaarInput').click()">
+                    <div class="upload-icon">📁</div>
+                    <p>Click or drag Aadhaar card image</p>
+                    <p class="file-types">JPG, PNG, WEBP, TIFF, PDF</p>
+                </div>
+                <input type="file" id="aadhaarInput" accept="image/jpeg,image/png,image/webp,image/tiff,application/pdf" onchange="handleFileSelect(this, 'aadhaar')">
+
+                <div class="file-preview" id="aadhaarPreview">
+                    <img id="aadhaarPreviewImg" src="" alt="Aadhaar Preview">
+                    <div class="file-info-bar">
+                        <span class="filename" id="aadhaarFileName">📄 filename.jpg</span>
+                        <span class="filesize" id="aadhaarFileSize">0 KB</span>
+                        <button class="remove-file" onclick="removeFile('aadhaar')">✕</button>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="aadhaarProgress">
+                    <div class="progress-label">
+                        <span>Upload Progress</span>
+                        <span id="aadhaarProgressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="aadhaarProgressFill"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="aadhaarUploadBtn" onclick="uploadDocument('aadhaar')" disabled>
+                    <span>🔍</span> Upload & Verify Aadhaar
+                </button>
+            </div>
+
+            <!-- GST Certificate Upload -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon gst">📄</div>
+                    <div class="card-title">
+                        <h3>GST Certificate Verification</h3>
+                        <p>Verify GST registration certificate & state code</p>
+                    </div>
+                </div>
+                <div class="upload-zone" id="gstDropZone" onclick="document.getElementById('gstInput').click()">
+                    <div class="upload-icon">📁</div>
+                    <p>Click or drag GST certificate</p>
+                    <p class="file-types">JPG, PNG, WEBP, TIFF, PDF</p>
+                </div>
+                <input type="file" id="gstInput" accept="image/jpeg,image/png,image/webp,image/tiff,application/pdf" onchange="handleFileSelect(this, 'gst')">
+
+                <div class="file-preview" id="gstPreview">
+                    <img id="gstPreviewImg" src="" alt="GST Preview">
+                    <div class="file-info-bar">
+                        <span class="filename" id="gstFileName">📄 filename.jpg</span>
+                        <span class="filesize" id="gstFileSize">0 KB</span>
+                        <button class="remove-file" onclick="removeFile('gst')">✕</button>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="gstProgress">
+                    <div class="progress-label">
+                        <span>Upload Progress</span>
+                        <span id="gstProgressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="gstProgressFill"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="gstUploadBtn" onclick="uploadDocument('gst')" disabled>
+                    <span>🔍</span> Upload & Verify GST
+                </button>
+            </div>
+
+            <!-- Video KYC Upload -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon video">🎥</div>
+                    <div class="card-title">
+                        <h3>Video KYC (Face Liveness)</h3>
+                        <p>Deepfake detection & face liveness verification</p>
+                    </div>
+                </div>
+                <div class="upload-zone" id="videoDropZone" onclick="document.getElementById('videoInput').click()">
+                    <div class="upload-icon">🎬</div>
+                    <p>Click or drag KYC video</p>
+                    <p class="file-types">MP4, AVI, WEBM, MOV</p>
+                </div>
+                <input type="file" id="videoInput" accept="video/mp4,video/avi,video/webm,video/quicktime" onchange="handleFileSelect(this, 'video')">
+
+                <div class="file-preview" id="videoPreview">
+                    <video id="videoPreviewVid" controls style="width:100%; max-height:200px;"></video>
+                    <div class="file-info-bar">
+                        <span class="filename" id="videoFileName">🎬 video.mp4</span>
+                        <span class="filesize" id="videoFileSize">0 MB</span>
+                        <button class="remove-file" onclick="removeFile('video')">✕</button>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="videoProgress">
+                    <div class="progress-label">
+                        <span>Upload Progress</span>
+                        <span id="videoProgressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="videoProgressFill"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="videoUploadBtn" onclick="uploadVideo()" disabled>
+                    <span>🎥</span> Upload & Verify Video KYC
+                </button>
+            </div>
+
+            <!-- Merchant Research -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon research">🎯</div>
+                    <div class="card-title">
+                        <h3>Merchant Research</h3>
+                        <p>Research business intelligence & reviews</p>
+                    </div>
+                </div>
+                <div class="research-input-group">
+                    <input type="text" class="research-input" id="researchInput" placeholder="Enter business name (e.g., Acme Traders, Sunrise Foods)" onkeydown="if(event.key==='Enter') researchMerchant()">
+                    <button class="btn btn-accent" id="researchBtn" onclick="researchMerchant()" style="width:auto; padding: 14px 28px;">
+                        <span>🔍</span> Research
+                    </button>
+                </div>
+                <div class="research-results" id="researchResults">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+            <!-- Merchant Info Lookup -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon merchant-info">&#128203;</div>
+                    <div class="card-title">
+                        <h3>Merchant Information Lookup</h3>
+                        <p>Quick business details by merchant name</p>
+                    </div>
+                </div>
+                <div class="research-input-group">
+                    <input type="text" class="research-input" id="merchantInfoInput" placeholder="Enter merchant name (e.g., Zomato, Paytm)" onkeydown="if(event.key==='Enter') lookupMerchantInfo()">
+                    <button class="btn btn-success" id="merchantInfoBtn" onclick="lookupMerchantInfo()" style="width:auto; padding: 14px 28px;">
+                        <span>&#128269;</span> Lookup
+                    </button>
+                </div>
+                <div class="research-results" id="merchantInfoResults"></div>
+            </div>
+
+            <!-- Transaction Analysis -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon transaction">&#128202;</div>
+                    <div class="card-title">
+                        <h3>Transaction Analysis</h3>
+                        <p>Upload CSV/Excel or enter Merchant ID for fraud & risk analysis</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 16px; padding: 16px; background: #f7fafc; border-radius: 12px; border: 1px dashed var(--accent);">
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Merchant ID Analysis</label>
+                    <div class="research-input-group" style="margin-bottom: 0;">
+                        <input type="text" class="research-input" id="merchantIdInput" placeholder="Enter merchant ID (e.g., DEMO00000001)" onkeydown="if(event.key==='Enter') analyzeMerchantId()">
+                        <button class="btn btn-primary" id="merchantIdBtn" onclick="analyzeMerchantId()" style="width:auto; padding: 14px 28px;">
+                            <span>&#128202;</span> Analyze
+                        </button>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin: 12px 0; font-size: 0.85rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 1px;">or</div>
+
+                <div class="upload-zone" id="txnDropZone" onclick="document.getElementById('txnInput').click()">
+                    <div class="upload-icon">&#128193;</div>
+                    <p>Click or drag transaction data file</p>
+                    <p class="file-types">CSV, XLSX, XLS</p>
+                </div>
+                <input type="file" id="txnInput" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleFileSelect(this, 'txn')">
+
+                <div class="file-preview" id="txnPreview">
+                    <img id="txnPreviewImg" src="" alt="Transaction Preview" style="display:none;">
+                    <div class="file-info-bar">
+                        <span class="filename" id="txnFileName">&#128196; filename.csv</span>
+                        <span class="filesize" id="txnFileSize">0 KB</span>
+                        <button class="remove-file" onclick="removeFile('txn')">&#10005;</button>
+                    </div>
+                </div>
+
+                <div class="progress-container" id="txnProgress">
+                    <div class="progress-label">
+                        <span>Upload Progress</span>
+                        <span id="txnProgressText">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="txnProgressFill"></div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="txnUploadBtn" onclick="uploadTransactions()" disabled>
+                    <span>&#128202;</span> Analyze Transactions
+                </button>
+            </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <h2>📊 Verification Results</h2>
+                <div class="risk-badge pass" id="riskBadge">PASS</div>
+            </div>
+
+            <div class="results-grid">
+                <div class="result-card">
+                    <div class="score-section">
+                        <div class="score-circle low" id="scoreCircle">
+                            <span class="score-value" id="scoreValue">0</span>
+                        </div>
+                        <div class="score-info">
+                            <h4>Overall Risk Score</h4>
+                            <p id="scoreDescription">Low risk - document appears authentic</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <div class="details-section" id="detailsSection">
+                        <h4>Analysis Details</h4>
+                        <div id="detailsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="history-section" id="historySection" style="display:none;">
+            <h2>📋 Recent Uploads</h2>
+            <div id="historyList"></div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-container">
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring"></div>
+            <div class="spinner-ring"></div>
+        </div>
+        <div class="loading-text">
+            <h3>AI Analyzing Document</h3>
+            <p>Running ELA, noise analysis, OCR, and metadata checks...</p>
+            <div class="loading-timer" id="loadingTimer">0s</div>
+        </div>
+        <div class="analysis-steps">
+            <div class="step" id="step1">
+                <div class="step-icon">📤</div>
+                <div class="step-label">Upload</div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-icon">🔍</div>
+                <div class="step-label">OCR</div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-icon">🛡️</div>
+                <div class="step-label">ELA</div>
+            </div>
+            <div class="step" id="step4">
+                <div class="step-icon">📊</div>
+                <div class="step-label">Noise</div>
+            </div>
+            <div class="step" id="step5">
+                <div class="step-icon">✅</div>
+                <div class="step-label">Result</div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>Powered by AI/ML models for document forgery & deepfake detection • <a href="http://localhost:8000/docs">API Documentation</a></p>
+    </footer>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        let currentFiles = {};
+        let uploadHistory = [];
+        let timerInterval;
+
+        // Check health on load
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+
+                updateStatus('api', data.status === 'up');
+                updateStatus('db', data.database === 'up');
+                updateStatus('redis', data.redis === 'up');
+                updateStatus('celery', data.celery === 'up');
+            } catch (error) {
+                updateStatus('api', false);
+                updateStatus('db', false);
+                updateStatus('redis', false);
+                updateStatus('celery', false);
+                showAlert('API server is not reachable. Make sure the backend is running.', 'error');
+            }
+        }
+
+        function updateStatus(service, isOnline) {
+            const pill = document.getElementById(`${service}Status`);
+            const dot = document.getElementById(`${service}Dot`);
+            pill.className = `status-pill ${isOnline ? 'online' : 'offline'}`;
+            dot.className = `status-dot ${isOnline ? 'online' : 'offline'}`;
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('alertBox');
+            alert.className = `alert alert-${type} show`;
+            alert.innerHTML = `<span>${type === 'error' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️'}</span> ${message}`;
+            setTimeout(() => alert.classList.remove('show'), 5000);
+        }
+
+        // Drag and drop
+        document.querySelectorAll('.upload-zone').forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const type = zone.id.replace('DropZone', '');
+                    const input = document.getElementById(`${type}Input`);
+                    input.files = files;
+                    handleFileSelect(input, type);
+                }
+            });
+        });
+
+        function handleFileSelect(input, type) {
+            const file = input.files[0];
+            if (!file) return;
+
+            currentFiles[type] = file;
+
+            const preview = document.getElementById(`${type}Preview`);
+            const fileName = document.getElementById(`${type}FileName`);
+            const fileSize = document.getElementById(`${type}FileSize`);
+            const uploadBtn = document.getElementById(`${type}UploadBtn`);
+
+            preview.classList.add('show');
+            uploadBtn.disabled = false;
+
+            fileName.textContent = (type === 'video' ? '🎬 ' : '📄 ') + file.name;
+            fileSize.textContent = formatFileSize(file.size);
+
+            if (type === 'video') {
+                const video = document.getElementById('videoPreviewVid');
+                video.src = URL.createObjectURL(file);
+                video.style.display = 'block';
+            } else if (type === 'txn') {
+                const img = document.getElementById(`${type}PreviewImg`);
+                if (img) img.style.display = 'none';
+                fileName.textContent = '📊 ' + file.name;
+            } else {
+                const img = document.getElementById(`${type}PreviewImg`);
+                if (file.type.startsWith('image/')) {
+                    img.src = URL.createObjectURL(file);
+                    img.style.display = 'block';
+                } else {
+                    img.style.display = 'none';
+                    fileName.textContent += ' (PDF)';
+                }
+            }
+        }
+
+        function removeFile(type) {
+            currentFiles[type] = null;
+            document.getElementById(`${type}Preview`).classList.remove('show');
+            document.getElementById(`${type}Input`).value = '';
+            document.getElementById(`${type}UploadBtn`).disabled = true;
+            updateProgress(type, 0);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function updateProgress(type, percent) {
+            const container = document.getElementById(`${type}Progress`);
+            const fill = document.getElementById(`${type}ProgressFill`);
+            const text = document.getElementById(`${type}ProgressText`);
+            container.classList.add('show');
+            fill.style.width = `${percent}%`;
+            text.textContent = `${percent}%`;
+        }
+
+        function startLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.classList.add('show');
+            let seconds = 0;
+            timerInterval = setInterval(() => {
+                seconds++;
+                document.getElementById('loadingTimer').textContent = seconds + 's';
+                // Update step indicators
+                if (seconds > 3) document.getElementById('step2').classList.add('active');
+                if (seconds > 20) document.getElementById('step3').classList.add('active');
+                if (seconds > 40) document.getElementById('step4').classList.add('active');
+                if (seconds > 60) document.getElementById('step5').classList.add('active');
+            }, 1000);
+            document.getElementById('step1').classList.add('active');
+        }
+
+        function stopLoading() {
+            clearInterval(timerInterval);
+            document.getElementById('loadingOverlay').classList.remove('show');
+            ['step1','step2','step3','step4','step5'].forEach(id =>
+                document.getElementById(id).classList.remove('active')
+            );
+        }
+
+        async function uploadDocument(type) {
+            const file = currentFiles[type];
+            if (!file) return;
+
+            const uploadBtn = document.getElementById(`${type}UploadBtn`);
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span>⏳</span> Uploading...';
+
+            updateProgress(type, 30);
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const uploadResponse = await fetch(`${API_BASE_URL}/api/v1/upload/document`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                updateProgress(type, 60);
+
+                if (!uploadResponse.ok) throw new Error('Upload failed');
+                const uploadData = await uploadResponse.json();
+                const uploadId = uploadData.id;
+
+                showAlert(`${type.toUpperCase()} uploaded successfully!`, 'success');
+                updateProgress(type, 80);
+
+                uploadBtn.innerHTML = '<span>🧠</span> Analyzing...';
+                startLoading();
+
+                let expectedType = type === 'gst' ? 'gst_certificate' : type;
+
+                const verifyResponse = await fetch(`${API_BASE_URL}/api/v1/verify/document/${uploadId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expected_document_type: expectedType })
+                });
+
+                if (!verifyResponse.ok) throw new Error('Verification failed');
+                const verifyData = await verifyResponse.json();
+                const jobId = verifyData.id;
+
+                await pollForResults(jobId, type);
+
+                updateProgress(type, 100);
+                uploadBtn.innerHTML = '<span>🔍</span> Upload & Verify ' + type.toUpperCase();
+                uploadBtn.disabled = false;
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<span>🔍</span> Upload & Verify ' + type.toUpperCase();
+                stopLoading();
+            }
+        }
+
+        async function uploadVideo() {
+            const file = currentFiles['video'];
+            if (!file) return;
+
+            const uploadBtn = document.getElementById('videoUploadBtn');
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span>⏳</span> Uploading...';
+
+            updateProgress('video', 30);
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const uploadResponse = await fetch(`${API_BASE_URL}/api/v1/upload/video`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                updateProgress('video', 60);
+
+                if (!uploadResponse.ok) throw new Error('Video upload failed');
+                const uploadData = await uploadResponse.json();
+                const uploadId = uploadData.id;
+
+                showAlert('Video uploaded successfully!', 'success');
+                updateProgress('video', 80);
+
+                uploadBtn.innerHTML = '<span>🧠</span> Analyzing...';
+                startLoading();
+
+                const verifyResponse = await fetch(`${API_BASE_URL}/api/v1/verify/face/${uploadId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ challenge_type: 'blink' })
+                });
+
+                if (!verifyResponse.ok) throw new Error('Face verification failed');
+                const verifyData = await verifyResponse.json();
+                const jobId = verifyData.id;
+
+                await pollForResults(jobId, 'video');
+
+                updateProgress('video', 100);
+                uploadBtn.innerHTML = '<span>🎥</span> Upload & Verify Video KYC';
+                uploadBtn.disabled = false;
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<span>🎥</span> Upload & Verify Video KYC';
+                stopLoading();
+            }
+        }
+
+        async function pollForResults(jobId, type) {
+            const maxAttempts = 60;
+            const delay = 3000;
+
+            for (let i = 0; i < maxAttempts; i++) {
+                await new Promise(resolve => setTimeout(resolve, delay));
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/api/v1/jobs/${jobId}`);
+                    const data = await response.json();
+
+                    if (data.status === 'completed') {
+                        const resultResponse = await fetch(`${API_BASE_URL}/api/v1/results/${jobId}`);
+                        if (!resultResponse.ok) throw new Error('Could not fetch results');
+                        const resultData = await resultResponse.json();
+                        stopLoading();
+                        displayResults(resultData, type, jobId);
+                        addToHistory(type, resultData);
+                        return;
+                    } else if (data.status === 'failed') {
+                        stopLoading();
+                        showAlert('Verification failed: ' + (data.error || 'Unknown error'), 'error');
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }
+
+            stopLoading();
+            showAlert('Verification timed out. Please refresh to check results.', 'warning');
+        }
+
+        function displayResults(result, type, jobId) {
+            const resultsSection = document.getElementById('resultsSection');
+            const riskBadge = document.getElementById('riskBadge');
+            const scoreCircle = document.getElementById('scoreCircle');
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreDescription = document.getElementById('scoreDescription');
+            const detailsList = document.getElementById('detailsList');
+
+            // The merchant summary card belongs to the merchant ID flow only.
+            // Clear it so a document/video result is never shown with a stale
+            // explanation from a previous merchant lookup.
+            const staleSummary = document.getElementById('merchantSummary');
+            if (staleSummary) staleSummary.remove();
+
+            resultsSection.classList.add('show');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            const riskScore = result.overall_risk_score !== null ? Math.round(result.overall_risk_score) : 0;
+            const riskDecision = (result.risk_decision || 'pass').toLowerCase();
+            const details = result.details || {};
+            const ocrData = result.ocr_extracted_data || {};
+
+            let riskLevel, riskClass, scoreClass, description;
+
+            if (riskDecision === 'pass') {
+                riskLevel = 'PASS';
+                riskClass = 'pass';
+                scoreClass = 'low';
+                description = 'Low risk - document appears authentic';
+            } else if (riskDecision === 'review') {
+                riskLevel = 'REVIEW';
+                riskClass = 'review';
+                scoreClass = 'medium';
+                description = 'Medium risk - requires manual review';
+            } else {
+                riskLevel = 'FAIL';
+                riskClass = 'fail';
+                scoreClass = 'high';
+                description = 'High risk - potential fraud detected';
+            }
+
+            if (riskScore > 70) {
+                riskLevel = 'FAIL'; riskClass = 'fail'; scoreClass = 'high';
+                description = 'High risk - potential fraud detected';
+            } else if (riskScore > 30 && riskLevel === 'PASS') {
+                riskLevel = 'REVIEW'; riskClass = 'review'; scoreClass = 'medium';
+                description = 'Medium risk - requires manual review';
+            }
+
+            riskBadge.className = `risk-badge ${riskClass}`;
+            riskBadge.textContent = riskLevel;
+            scoreCircle.className = `score-circle ${scoreClass}`;
+            scoreValue.textContent = riskScore;
+            scoreDescription.textContent = description;
+
+            const items = buildRealDetails(type, result, details, ocrData, jobId);
+            detailsList.innerHTML = items.map(item => `
+                <div class="detail-row">
+                    <span class="detail-label">${item.label}</span>
+                    <span class="detail-value ${item.class || ''}">${item.value}</span>
+                </div>
+            `).join('');
+        }
+
+        function buildRealDetails(type, result, details, ocrData, jobId) {
+            const items = [];
+
+            // ELA Analysis
+            const ela = details.ela || {};
+            if (ela.score !== undefined) {
+                items.push({
+                    label: 'ELA Analysis (Error Level)',
+                    value: ela.score === 0 ? '✅ No manipulation detected' : `⚠️ Score: ${ela.score.toFixed(1)}`,
+                    class: ela.score === 0 ? 'good' : 'warn'
+                });
+            }
+
+            // Noise
+            const noise = details.noise || {};
+            if (noise.noise_score !== undefined) {
+                items.push({
+                    label: 'Noise Consistency',
+                    value: noise.noise_score < 0.5 ? '✅ Natural noise pattern' : `❌ Anomalous: ${noise.noise_score.toFixed(2)}`,
+                    class: noise.noise_score < 0.5 ? 'good' : 'bad'
+                });
+            }
+
+            // Copy-Move
+            const copyMove = details.copy_move || {};
+            if (copyMove.copy_move_detected !== undefined) {
+                items.push({
+                    label: 'Copy-Move Detection',
+                    value: copyMove.copy_move_detected ? '❌ Cloned regions detected' : '✅ No copy-paste artifacts',
+                    class: copyMove.copy_move_detected ? 'bad' : 'good'
+                });
+            }
+
+            // Metadata
+            const metadata = details.metadata || {};
+            if (metadata.forgeries_detected !== undefined) {
+                const forgeryCount = metadata.forgeries_detected.length;
+                items.push({
+                    label: 'Metadata Integrity',
+                    value: forgeryCount === 0 ? '✅ Clean metadata' : `⚠️ ${forgeryCount} anomalies: ${metadata.forgeries_detected.join(', ')}`,
+                    class: forgeryCount === 0 ? 'good' : 'warn'
+                });
+            }
+
+            // Document type match
+            const detectedType = details.detected_document_type || 'unknown';
+            const typeMismatch = details.document_type_mismatch || false;
+            items.push({
+                label: 'Detected Document Type',
+                value: typeMismatch ? `❌ ${detectedType} (expected mismatch!)` : `✅ ${detectedType}`,
+                class: typeMismatch ? 'bad' : 'good'
+            });
+
+            // OCR data
+            if (ocrData.pans && ocrData.pans.length > 0) {
+                items.push({ label: 'PAN Detected', value: ocrData.pans.join(', ') });
+            }
+            if (ocrData.aadhaars && ocrData.aadhaars.length > 0) {
+                items.push({ label: 'Aadhaar Detected', value: ocrData.aadhaars.join(', ') });
+            }
+            if (ocrData.gsts && ocrData.gsts.length > 0) {
+                items.push({ label: 'GST Detected', value: ocrData.gsts.join(', ') });
+            }
+            if (ocrData.qr_present) {
+                items.push({ label: 'QR Code Present', value: '✅ Yes', class: 'good' });
+            }
+
+            // Forged flag
+            items.push({
+                label: 'Document Forged',
+                value: result.is_document_forged ? '❌ YES' : '✅ No',
+                class: result.is_document_forged ? 'bad' : 'good'
+            });
+
+            // Risk scores breakdown
+            if (result.document_risk_score !== null) {
+                items.push({ label: 'Document Risk Score', value: Math.round(result.document_risk_score) + '/100' });
+            }
+            if (result.data_consistency_risk_score !== null) {
+                items.push({ label: 'Data Consistency Score', value: Math.round(result.data_consistency_risk_score) + '/100' });
+            }
+
+            // Video-specific
+            if (type === 'video') {
+                if (result.is_liveness_passed !== null) {
+                    items.push({
+                        label: 'Liveness Passed',
+                        value: result.is_liveness_passed ? '✅ Yes' : '❌ No',
+                        class: result.is_liveness_passed ? 'good' : 'bad'
+                    });
+                }
+                if (result.is_deepfake !== null) {
+                    items.push({
+                        label: 'Deepfake Detected',
+                        value: result.is_deepfake ? '❌ YES' : '✅ No',
+                        class: result.is_deepfake ? 'bad' : 'good'
+                    });
+                }
+                if (result.face_risk_score !== null) {
+                    items.push({ label: 'Face Risk Score', value: Math.round(result.face_risk_score) + '/100' });
+                }
+            }
+
+            return items;
+        }
+
+        function addToHistory(type, result) {
+            const history = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+            history.style.display = 'block';
+
+            const riskScore = Math.round(result.overall_risk_score || 0);
+            const decision = (result.risk_decision || 'pass').toLowerCase();
+            let statusClass = 'pass';
+            if (decision === 'review') statusClass = 'review';
+            if (decision === 'fail' || riskScore > 70) statusClass = 'fail';
+
+            const icons = { pan: '🆔', aadhaar: '🟦', gst: '📄', video: '🎥' };
+
+            const entry = document.createElement('div');
+            entry.className = 'history-card';
+            entry.innerHTML = `
+                <div class="history-info">
+                    <div class="history-icon" style="background: ${type === 'pan' ? '#ebf8ff' : type === 'aadhaar' ? '#e6fffa' : type === 'gst' ? '#faf5ff' : '#fff5f5'};">
+                        ${icons[type]}
+                    </div>
+                    <div class="history-meta">
+                        <h4>${type.toUpperCase()} Verification</h4>
+                        <p>${new Date().toLocaleString()} • Risk Score: ${riskScore}</p>
+                    </div>
+                </div>
+                <div class="history-status ${statusClass}">${decision.toUpperCase()}</div>
+            `;
+            list.insertBefore(entry, list.firstChild);
+        }
+
+        async function researchMerchant() {
+            const input = document.getElementById('researchInput');
+            const btn = document.getElementById('researchBtn');
+            const name = input.value.trim();
+
+            if (!name || name.length < 2) {
+                showAlert('Please enter a business name (at least 2 characters)', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Researching...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/research/merchant`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ business_name: name })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Research failed: ' + (await response.text()));
+                }
+
+                const data = await response.json();
+                displayResearchResults(data);
+                showAlert(`Research complete for ${data.business_name}!`, 'success');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>🔍</span> Research';
+            }
+        }
+
+        function displayResearchResults(data) {
+            const container = document.getElementById('researchResults');
+            container.classList.add('show');
+            container.innerHTML = '';
+
+            // Business Overview Card
+            const overview = document.createElement('div');
+            overview.className = 'result-card';
+            overview.style.marginTop = '20px';
+
+            const webPresenceColor = data.web_presence_score >= 70 ? 'high' : data.web_presence_score >= 40 ? 'medium' : 'low';
+
+            overview.innerHTML = `
+                <div class="results-header" style="margin-bottom:16px;">
+                    <h2 style="font-size:1.2rem;">🏢 Business Overview</h2>
+                    <div class="risk-badge ${data.risk_flags.length > 0 ? 'fail' : 'pass'}">
+                        ${data.risk_flags.length > 0 ? 'RISK FLAGS' : 'CLEAN'}
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-chip">
+                        <span class="info-chip-icon">🏢</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Legal Name</div>
+                            <div class="info-chip-value">${data.legal_name || data.business_name}</div>
+                        </div>
+                    </div>
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📍</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Location</div>
+                            <div class="info-chip-value">${data.city}, ${data.state}</div>
+                        </div>
+                    </div>
+                    <div class="info-chip">
+                        <span class="info-chip-icon">🏙️</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Category</div>
+                            <div class="info-chip-value">${data.category}</div>
+                        </div>
+                    </div>
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📊</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Sub-Category</div>
+                            <div class="info-chip-value">${data.sub_category}</div>
+                        </div>
+                    </div>
+                    ${data.founded_year ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📅</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Founded</div>
+                            <div class="info-chip-value">${data.founded_year}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.gst_number ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📋</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">GST</div>
+                            <div class="info-chip-value">${data.gst_number}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.pan_number ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">🆔</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">PAN</div>
+                            <div class="info-chip-value">${data.pan_number}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.cin_number ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">🏦</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">CIN</div>
+                            <div class="info-chip-value">${data.cin_number}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.website ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">🌐</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Website</div>
+                            <div class="info-chip-value">${data.website}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.phone ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📱</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Phone</div>
+                            <div class="info-chip-value">${data.phone}</div>
+                        </div>
+                    </div>` : ''}
+                    ${data.email ? `
+                    <div class="info-chip">
+                        <span class="info-chip-icon">✉️</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Email</div>
+                            <div class="info-chip-value">${data.email}</div>
+                        </div>
+                    </div>` : ''}
+                    <div class="info-chip">
+                        <span class="info-chip-icon">📺</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Web Presence</div>
+                            <div class="info-chip-value">${data.web_presence_score}/100</div>
+                        </div>
+                    </div>
+                    <div class="info-chip">
+                        <span class="info-chip-icon">⭐</span>
+                        <div class="info-chip-text">
+                            <div class="info-chip-label">Rating</div>
+                            <div class="info-chip-value">${data.overall_rating}/5</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:12px;">
+                    <div class="detail-label">Web Presence Score</div>
+                    <div class="web-presence-bar">
+                        <div class="web-presence-fill ${webPresenceColor}" style="width: ${data.web_presence_score}%"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(overview);
+
+            // Social Profiles
+            if (data.social_profiles && data.social_profiles.length > 0) {
+                const socials = document.createElement('div');
+                socials.className = 'result-card';
+                socials.style.marginTop = '16px';
+                socials.innerHTML = `
+                    <h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Social Media Profiles</h4>
+                    <div class="social-grid">
+                        ${data.social_profiles.map(s => `
+                            <div class="social-card">
+                                <span class="social-icon">${getSocialIcon(s.platform)}</span>
+                                <div class="social-info">
+                                    <div class="social-platform">${s.platform}</div>
+                                    <div class="social-followers">${s.followers ? formatFollowers(s.followers) : 'N/A'} ${s.verified ? '<span class="verified-badge">✓ Verified</span>' : ''}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(socials);
+            }
+
+            // Reviews
+            if (data.reviews && data.reviews.length > 0) {
+                const reviews = document.createElement('div');
+                reviews.className = 'result-card';
+                reviews.style.marginTop = '16px';
+                reviews.innerHTML = `
+                    <h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Reviews & Ratings</h4>
+                    ${data.reviews.map(r => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <span class="review-source">${r.source}</span>
+                                <span class="review-rating">⭐ ${r.rating}</span>
+                            </div>
+                            <p class="review-summary">${r.summary}</p>
+                            <p class="review-count">${formatNumber(r.total_reviews)} reviews</p>
+                        </div>
+                    `).join('')}
+                `;
+                container.appendChild(reviews);
+            }
+
+            // Risk Flags
+            if (data.risk_flags && data.risk_flags.length > 0) {
+                const risks = document.createElement('div');
+                risks.className = 'result-card';
+                risks.style.marginTop = '16px';
+                risks.innerHTML = `
+                    <h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Risk Flags</h4>
+                    ${data.risk_flags.map(f => `
+                        <div class="risk-flag">⚠️ ${f}</div>
+                    `).join('')}
+                `;
+                container.appendChild(risks);
+            }
+
+            // News
+            if (data.news_mentions && data.news_mentions.length > 0) {
+                const news = document.createElement('div');
+                news.className = 'result-card';
+                news.style.marginTop = '16px';
+                news.innerHTML = `
+                    <h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Recent News</h4>
+                    ${data.news_mentions.map(n => `
+                        <div class="news-card">
+                            <div class="news-dot"></div>
+                            <div class="news-content">
+                                <h5>${n.title}</h5>
+                                <p>${n.source} • ${n.date}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+                container.appendChild(news);
+            }
+
+            // Similar Businesses
+            if (data.similar_businesses && data.similar_businesses.length > 0) {
+                const similar = document.createElement('div');
+                similar.className = 'result-card';
+                similar.style.marginTop = '16px';
+                similar.innerHTML = `
+                    <h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Similar Businesses</h4>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        ${data.similar_businesses.map(b => `
+                            <span style="padding:6px 14px; background:var(--bg); border-radius:50px; font-size:0.8rem; font-weight:600; color:var(--text); border:1px solid var(--border);">${b}</span>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(similar);
+            }
+
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function getSocialIcon(platform) {
+            const icons = {
+                'Instagram': '📸',
+                'Twitter': '🐦',
+                'Facebook': '👥',
+                'LinkedIn': '💼',
+                'YouTube': '📹',
+                'TikTok': '🎥',
+            };
+            return icons[platform] || '📱';
+        }
+
+        function formatFollowers(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+
+        async function lookupMerchantInfo() {
+            const input = document.getElementById('merchantInfoInput');
+            const btn = document.getElementById('merchantInfoBtn');
+            const name = input.value.trim();
+
+            if (!name || name.length < 2) {
+                showAlert('Please enter a merchant name (at least 2 characters)', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span>&#9203;</span> Looking up...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/merchant/info`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Lookup failed: ' + (await response.text()));
+                }
+
+                const data = await response.json();
+                displayMerchantInfo(data);
+                showAlert(`Merchant info found for ${data.business_name}!`, 'success');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>&#128269;</span> Lookup';
+            }
+        }
+
+        function displayMerchantInfo(data) {
+            const container = document.getElementById('merchantInfoResults');
+            container.classList.add('show');
+
+            const webPresenceColor = data.web_presence_score >= 70 ? 'high' : data.web_presence_score >= 40 ? 'medium' : 'low';
+
+            container.innerHTML = `
+                <div class="result-card" style="margin-top:20px;">
+                    <div class="results-header" style="margin-bottom:16px;">
+                        <h2 style="font-size:1.2rem;">&#127970; ${data.business_name}</h2>
+                        <div class="risk-badge ${data.web_presence_score >= 40 ? 'pass' : 'review'}">${data.web_presence_score >= 40 ? 'VERIFIED' : 'LOW PRESENCE'}</div>
+                    </div>
+                    <div class="info-grid">
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#128205;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">Location</div>
+                                <div class="info-chip-value">${data.city}, ${data.state}</div>
+                            </div>
+                        </div>
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#127961;&#65039;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">Category</div>
+                                <div class="info-chip-value">${data.category}</div>
+                            </div>
+                        </div>
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#128203;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">GST</div>
+                                <div class="info-chip-value">${data.gst_number || 'N/A'}</div>
+                            </div>
+                        </div>
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#127380;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">PAN</div>
+                                <div class="info-chip-value">${data.pan_number || 'N/A'}</div>
+                            </div>
+                        </div>
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#11088;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">Rating</div>
+                                <div class="info-chip-value">${data.overall_rating}/5</div>
+                            </div>
+                        </div>
+                        <div class="info-chip">
+                            <span class="info-chip-icon">&#128250;</span>
+                            <div class="info-chip-text">
+                                <div class="info-chip-label">Web Presence</div>
+                                <div class="info-chip-value">${data.web_presence_score}/100</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:12px;">
+                        <div class="detail-label">Web Presence Score</div>
+                        <div class="web-presence-bar">
+                            <div class="web-presence-fill ${webPresenceColor}" style="width: ${data.web_presence_score}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function uploadTransactions() {
+            const file = currentFiles['txn'];
+            if (!file) return;
+
+            const uploadBtn = document.getElementById('txnUploadBtn');
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span>&#9203;</span> Uploading...';
+
+            updateProgress('txn', 30);
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch(`${API_BASE_URL}/api/v1/analyze/transactions`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                updateProgress('txn', 80);
+
+                if (!response.ok) throw new Error('Transaction analysis failed');
+                const data = await response.json();
+
+                updateProgress('txn', 100);
+                showAlert('Transaction analysis complete!', 'success');
+                displayTransactionResults(data);
+
+                uploadBtn.innerHTML = '<span>&#128202;</span> Analyze Transactions';
+                uploadBtn.disabled = false;
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<span>&#128202;</span> Analyze Transactions';
+            }
+        }
+
+        function displayTransactionResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const riskBadge = document.getElementById('riskBadge');
+            const scoreCircle = document.getElementById('scoreCircle');
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreDescription = document.getElementById('scoreDescription');
+            const detailsList = document.getElementById('detailsList');
+
+            resultsSection.classList.add('show');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            const riskFlags = data.risk_flags || [];
+            const sp = data.suspicious_patterns || {};
+            const cc = data.customer_concentration || {};
+            const ra = data.refund_analysis || {};
+            const ts = data.time_series || {};
+            let riskScore = riskFlags.length * 15;
+            riskScore += (sp.round_amount_concentration?.flag ? 10 : 0);
+            riskScore += (sp.duplicate_amounts?.flag ? 10 : 0);
+            riskScore += (sp.rapid_fire?.flag ? 10 : 0);
+            riskScore += (cc.concentration_risk === 'high' ? 15 : 0);
+            riskScore += (ra.refund_risk === 'high' ? 10 : 0);
+            riskScore += (ts.off_hours_flag ? 5 : 0);
+            const clampedScore = Math.min(riskScore, 100);
+
+            let riskLevel, riskClass, scoreClass, description;
+            if (clampedScore < 30) {
+                riskLevel = 'PASS'; riskClass = 'pass'; scoreClass = 'low';
+                description = 'Transaction patterns look healthy - low risk';
+            } else if (clampedScore < 70) {
+                riskLevel = 'REVIEW'; riskClass = 'review'; scoreClass = 'medium';
+                description = 'Some suspicious patterns detected - manual review recommended';
+            } else {
+                riskLevel = 'FAIL'; riskClass = 'fail'; scoreClass = 'high';
+                description = 'Multiple risk indicators detected - high fraud risk';
+            }
+
+            riskBadge.className = `risk-badge ${riskClass}`;
+            riskBadge.textContent = riskLevel;
+            scoreCircle.className = `score-circle ${scoreClass}`;
+            scoreValue.textContent = clampedScore;
+            scoreDescription.textContent = description;
+
+            let detailsHtml = '';
+            const fs = data.file_summary || {};
+            detailsHtml += `<div class="detail-row"><span class="detail-label">Total Transactions</span><span class="detail-value">${fs.total_transactions || 0}</span></div>`;
+            detailsHtml += `<div class="detail-row"><span class="detail-label">Columns Detected</span><span class="detail-value">${(fs.columns || []).join(', ')}</span></div>`;
+
+            const aa = data.amount_analysis || {};
+            if (aa.available) {
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Total Volume</span><span class="detail-value">Rs. ${aa.total_volume?.toLocaleString() || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Avg Transaction</span><span class="detail-value">Rs. ${aa.avg_transaction?.toLocaleString() || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Median Transaction</span><span class="detail-value">Rs. ${aa.median_transaction?.toLocaleString() || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Max Transaction</span><span class="detail-value">Rs. ${aa.max_transaction?.toLocaleString() || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">95th Percentile</span><span class="detail-value">Rs. ${aa.percentile_95?.toLocaleString() || 'N/A'}</span></div>`;
+            }
+
+            const va = data.volume_analysis || {};
+            if (va.available) {
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Date Range</span><span class="detail-value">${va.date_range?.start || ''} to ${va.date_range?.end || ''}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Avg Daily Txns</span><span class="detail-value">${va.avg_daily_transactions || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Peak Day</span><span class="detail-value">${va.peak_day || 'N/A'} (${va.max_daily_transactions || 0} txns)</span></div>`;
+            }
+
+            if (cc.available) {
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Unique Customers</span><span class="detail-value">${cc.unique_customers || 'N/A'}</span></div>`;
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Top 5 Customer %</span><span class="detail-value ${cc.concentration_risk === 'high' ? 'bad' : cc.concentration_risk === 'medium' ? 'warn' : 'good'}">${cc.top_5_customer_percentage || 0}%</span></div>`;
+            }
+
+            if (ra.available) {
+                detailsHtml += `<div class="detail-row"><span class="detail-label">Refunds</span><span class="detail-value ${ra.refund_risk === 'high' ? 'bad' : ra.refund_risk === 'medium' ? 'warn' : 'good'}">${ra.refund_count || 0} (${ra.refund_percentage || 0}%)</span></div>`;
+            }
+
+            detailsList.innerHTML = detailsHtml;
+
+            let summaryHtml = '<div style="margin-top: 24px;">';
+            if (riskFlags.length > 0) {
+                summaryHtml += '<div class="result-card" style="margin-bottom: 16px;"><h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Risk Flags</h4>';
+                riskFlags.forEach(f => { summaryHtml += `<div class="txn-flag">${f}</div>`; });
+                summaryHtml += '</div>';
+            } else {
+                summaryHtml += '<div class="result-card" style="margin-bottom: 16px;"><h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Risk Flags</h4><div class="txn-flag safe">No risk flags detected</div></div>';
+            }
+
+            summaryHtml += '<div class="result-card" style="margin-bottom: 16px;"><h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Suspicious Patterns</h4>';
+            if (sp.round_amount_concentration?.flag) {
+                summaryHtml += `<span class="pattern-badge danger">Round amounts: ${sp.round_amount_concentration.percentage}%</span>`;
+            }
+            if (sp.duplicate_amounts?.flag) {
+                summaryHtml += `<span class="pattern-badge danger">Duplicates: ${sp.duplicate_amounts.max_repeats}x repeats</span>`;
+            }
+            if (sp.rapid_fire?.flag) {
+                summaryHtml += `<span class="pattern-badge danger">Rapid fire: ${sp.rapid_fire.count} txns</span>`;
+            }
+            if (!sp.round_amount_concentration?.flag && !sp.duplicate_amounts?.flag && !sp.rapid_fire?.flag) {
+                summaryHtml += '<span class="pattern-badge safe">No suspicious patterns</span>';
+            }
+            summaryHtml += '</div>';
+
+            if (ts.available) {
+                summaryHtml += '<div class="result-card" style="margin-bottom: 16px;"><h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Time Patterns</h4>';
+                summaryHtml += `<div class="detail-row"><span class="detail-label">Off-hours (12AM-5AM)</span><span class="detail-value ${ts.off_hours_flag ? 'warn' : 'good'}">${ts.off_hours_percentage || 0}%</span></div>`;
+                summaryHtml += `<div class="detail-row"><span class="detail-label">Peak Hour</span><span class="detail-value">${ts.peak_hour || 'N/A'}:00 (${ts.peak_hour_volume || 0} txns)</span></div>`;
+                summaryHtml += '</div>';
+            }
+            summaryHtml += '</div>';
+
+            const existingSummary = document.getElementById('txnSummary');
+            if (existingSummary) existingSummary.remove();
+
+            const summaryDiv = document.createElement('div');
+            summaryDiv.id = 'txnSummary';
+            summaryDiv.innerHTML = summaryHtml;
+            resultsSection.appendChild(summaryDiv);
+        }
+
+
+        async function analyzeMerchantId() {
+            const input = document.getElementById('merchantIdInput');
+            const merchantId = input.value.trim();
+            if (!merchantId) {
+                showAlert('Please enter a merchant ID', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('merchantIdBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span> Analyzing...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/analyze/merchant`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ merchant_id: merchantId })
+                });
+
+                if (!response.ok) throw new Error('Merchant analysis failed');
+                const data = await response.json();
+
+                showAlert('Merchant analysis complete!', 'success');
+                displayMerchantIdResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert(`Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>&#128202;</span> Analyze';
+            }
+        }
+
+        function displayMerchantIdResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            const riskBadge = document.getElementById('riskBadge');
+            const scoreCircle = document.getElementById('scoreCircle');
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreDescription = document.getElementById('scoreDescription');
+            const detailsList = document.getElementById('detailsList');
+
+            resultsSection.classList.add('show');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            const riskScore = data.risk_score || 0;
+            const riskLevel = data.risk_level || 'MEDIUM';
+            let riskClass, scoreClass, description;
+
+            if (riskScore < 30) {
+                riskClass = 'pass'; scoreClass = 'low';
+                description = 'Low risk - merchant appears legitimate';
+            } else if (riskScore < 70) {
+                riskClass = 'review'; scoreClass = 'medium';
+                description = 'Medium risk - manual review recommended';
+            } else {
+                riskClass = 'fail'; scoreClass = 'high';
+                description = 'High risk - multiple fraud indicators detected';
+            }
+
+            riskBadge.className = `risk-badge ${riskClass}`;
+            riskBadge.textContent = riskLevel;
+            scoreCircle.className = `score-circle ${scoreClass}`;
+            scoreValue.textContent = riskScore;
+            scoreDescription.textContent = description;
+
+            // Build checklist display
+            let detailsHtml = '';
+            const checklist = data.checklist || [];
+
+            // Group by status
+            const passItems = checklist.filter(i => i.status === 'pass');
+            const failItems = checklist.filter(i => i.status === 'fail');
+            const reviewItems = checklist.filter(i => i.status === 'review');
+            const naItems = checklist.filter(i => i.status === 'na');
+
+            // Summary header
+            detailsHtml += `<div class="checklist-summary">
+                <div class="checklist-count pass">${passItems.length} Pass</div>
+                <div class="checklist-count fail">${failItems.length} Fail</div>
+                <div class="checklist-count review">${reviewItems.length} Review</div>
+                <div class="checklist-count na">${naItems.length} N/A</div>
+            </div>`;
+
+            // Merchant info header
+            detailsHtml += `<div class="merchant-header">
+                <div class="merchant-id">${data.merchant_id}</div>
+                <div class="merchant-name">${data.merchant_name || 'Unknown'}</div>
+            </div>`;
+
+            // Checklist items
+            detailsHtml += `<div class="checklist-container">`;
+            checklist.forEach(item => {
+                const statusIcon = item.status === 'pass' ? '✅' :
+                                  item.status === 'fail' ? '❌' :
+                                  item.status === 'review' ? '⚠️' : '➖';
+                const statusClass = `status-${item.status}`;
+                detailsHtml += `
+                    <div class="checklist-item ${statusClass}">
+                        <div class="checklist-item-header">
+                            <span class="checklist-number">${item.item_number}</span>
+                            <span class="checklist-status-icon">${statusIcon}</span>
+                            <span class="checklist-label">${item.label}</span>
+                            <span class="checklist-status-badge ${statusClass}">${item.status.toUpperCase()}</span>
+                        </div>
+                        <div class="checklist-value">${item.value}</div>
+                        ${item.risk_note ? `<div class="checklist-risk-note">${item.risk_note}</div>` : ''}
+                    </div>
+                `;
+            });
+            detailsHtml += `</div>`;
+
+            detailsList.innerHTML = detailsHtml;
+
+            // AI Explanation card
+            let summaryHtml = '<div style="margin-top: 24px;">';
+            summaryHtml += '<div class="result-card" style="margin-bottom: 16px;">';
+            summaryHtml += '<h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">🤖 AI Risk Explanation</h4>';
+            summaryHtml += `<div style="font-size:0.95rem; line-height:1.6; color:var(--text);">${data.ai_explanation || 'No explanation available'}</div>`;
+            summaryHtml += '</div>';
+
+            summaryHtml += '<div class="result-card" style="margin-bottom: 16px;">';
+            summaryHtml += '<h4 style="margin-bottom:12px; font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">📝 Summary</h4>';
+            summaryHtml += `<div style="font-size:0.95rem; line-height:1.6; color:var(--text);">${data.summary || 'No summary available'}</div>`;
+            summaryHtml += '</div>';
+            summaryHtml += '</div>';
+
+            const existingSummary = document.getElementById('merchantSummary');
+            if (existingSummary) existingSummary.remove();
+
+            const summaryDiv = document.createElement('div');
+            summaryDiv.id = 'merchantSummary';
+            summaryDiv.innerHTML = summaryHtml;
+            resultsSection.appendChild(summaryDiv);
+        }
+
+        // Check health on load
+        checkHealth();
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+</html>
