@@ -29,6 +29,21 @@ uvicorn app.main:app --reload --port 8000
 
 Then open <http://localhost:8000>. The interactive API docs are at <http://localhost:8000/docs>.
 
+## Deploying
+
+The repo ships a [`render.yaml`](render.yaml) blueprint. On [Render](https://render.com):
+
+1. **New → Blueprint**, pick this repo, apply.
+2. Render runs `pip install -r requirements.txt` and starts
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. Health checks hit `/health`.
+
+Every push to `main` redeploys automatically. On the free plan the service
+sleeps after 15 minutes idle and takes ~30s to wake on the next request.
+
+The app keeps uploads, jobs and results in memory, so a redeploy or a wake
+from sleep clears them. That is intended for a demo.
+
 ## Tests
 
 ```bash
